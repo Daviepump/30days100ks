@@ -1016,6 +1016,7 @@ dialog form{
 .runner-metrics dd { margin:4px 0 0; font-weight:800; }
 .runner-status { color:var(--accent); font-weight:750; margin:10px 0; }
 .runner-status.behind { color:var(--warn); }
+.stretch-summary { border-top:1px solid var(--border); margin:0 0 12px; }
 .runner-toggle { width:100%; }
 .runner-disclosure { display:grid; grid-template-rows:1fr; transition:grid-template-rows .28s ease; }
 .runner-disclosure[inert] { grid-template-rows:0fr; }

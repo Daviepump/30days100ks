@@ -63,3 +63,19 @@ test('runner progress and milestones are independent and use the individual goal
   assert.equal(kate.milestones.filter(Boolean).length, 1);
   assert.equal(stats([run('k',2,100)], '2026-12-03', 125).remaining, 25);
 });
+
+test('the stretch goal uses the first completion day, skips Christmas and counts extra distance', () => {
+  const runs = [run('a', 19, 96), run('b', 20, 8), run('c', 24, 26)];
+  const unlocked = stats(runs, '2026-12-20', 100);
+  assert.equal(unlocked.status, 'Challenge completed');
+  assert.deepEqual(unlocked.stretch, {goalKm:130, remaining:26, days:10});
+  assert.deepEqual(stats(runs, '2026-12-25', 100).stretch, {goalKm:130, remaining:0, days:6});
+  assert.deepEqual(stats(runs, '2027-01-01', 100).stretch, {goalKm:130, remaining:0, days:0});
+});
+
+test('stretch goals respect personal targets and only unlock for a positive rounded bonus', () => {
+  assert.deepEqual(stats([run('a', 25, 75)], '2026-12-25', 75).stretch, {goalKm:90, remaining:15, days:6});
+  assert.equal(stats([run('a', 20, 99)], '2026-12-20', 100).stretch, null);
+  assert.equal(stats([run('a', 30, 100)], '2026-12-30', 100).stretch, null);
+  assert.equal(stats([run('a', 31, 100)], '2026-12-31', 100).stretch, null);
+});

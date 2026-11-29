@@ -6,7 +6,7 @@ const scenario = query.get('preview');
 const simulation = M.preview(scenario, Date.now());
 const now = () => simulation ? simulation.now(Date.now()) : Date.now();
 const fmt = (value, digits = 2) => new Intl.NumberFormat('en-AU', {maximumFractionDigits:digits}).format(value);
-const km = value => fmt(value) + ' km';
+const km = (value, digits = 2) => fmt(value,digits) + ' km';
 const dLabel = date => Number(date.slice(-2)) + ' Dec 2026';
 const pad = number => String(number).padStart(2,'0');
 const duration = value => value == null ? '—' : Math.floor(value / 3600) + 'h ' + pad(Math.floor(value / 60) % 60) + 'm ' + pad(Math.floor(value) % 60) + 's';
@@ -52,6 +52,12 @@ function activities(runs) {
     return '<li><div><time datetime="' + run.date + '">' + dLabel(run.date) + '</time><strong>' + km(run.distanceKm) + '</strong></div><dl>' +
       metrics.map(([label,value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></li>';
   }).join('') + '</ul>';
+}
+function stretchSummary(stretch) {
+  const heading = stretch.remaining === 0 ? 'Stretch goal completed' : 'Stretch goal';
+  return '<div class="stretch-summary"><p class="runner-status">' + heading + ' · ' + km(stretch.goalKm,3) + '</p>' +
+    '<dl class="runner-metrics"><div><dt>Stretch distance remaining</dt><dd>' + km(stretch.remaining,3) + '</dd></div>' +
+    '<div><dt>Running days left</dt><dd>' + stretch.days + '</dd></div></dl></div>';
 }
 function chart(result, today, cumulative) {
   const values = cumulative ? result.cumulative : result.daily;
@@ -147,9 +153,10 @@ function renderParticipant(slug, payload, position) {
     '<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">' +
     '<circle class="ring-track" cx="60" cy="60" r="51"/>' + (cap > 0 ? '<circle class="ring-value" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="' + (100-cap) + '"/>' : '') +
     '</svg><div class="ring-text"><strong>' + fmt(r.total) + ' km</strong><span>of ' + km(r.goalKm) + '</span></div></div>' +
-    '<dl class="runner-metrics"><div><dt>Remaining</dt><dd>' + km(r.remaining) + '</dd></div>' +
-    '<div><dt>Required daily average</dt><dd>' + (r.required == null ? '—' : km(r.required) + '/day') + '</dd></div></dl>' +
-    '<p class="runner-status' + (r.delta < -.005 && !complete && phase === 'active' ? ' behind' : '') + '">' + r.status + '</p>';
+    (complete ? '' : '<dl class="runner-metrics"><div><dt>Remaining</dt><dd>' + km(r.remaining) + '</dd></div>' +
+    '<div><dt>Required daily average</dt><dd>' + (r.required == null ? '—' : km(r.required) + '/day') + '</dd></div></dl>') +
+    '<p class="runner-status' + (r.delta < -.005 && !complete && phase === 'active' ? ' behind' : '') + '">' +
+    (complete ? km(r.goalKm,3) + ' goal completed' : r.status) + '</p>' + (r.stretch ? stretchSummary(r.stretch) : '');
   root.innerHTML = (complete ? '<div class="panel trophy">' + icon('trophy') + 'RESPONSIBILITIES SUCCESSFULLY AVOIDED!</div>' : '') +
     '<h3 class="section-title">Running statistics</h3><div class="stat-grid">' + tiles.map(([label,value,symbol,note]) => '<div class="panel stat">' +
       icon(symbol) + '<strong>' + value + '</strong><span>' + label + '</span>' + (note ? '<small>' + note + '</small>' : '') + '</div>').join('') +

@@ -132,6 +132,21 @@
     return profile.runs.filter(run => Date.parse(run.created_at) >= M.start).map(RunningData.normalize);
   }
 
+  function renderGoal(goalKm) {
+    const {remaining, stretch} = M.stats(runs,M.sydneyDay(Date.now()),goalKm);
+    const element = $('log-goal');
+    element.hidden = remaining > 0;
+    if (element.hidden) {
+      element.textContent = '';
+      return;
+    }
+    const completed = goalKm + ' km goal completed.';
+    const stretchMessage = stretch && (stretch.remaining === 0
+      ? ' Stretch goal completed · ' + stretch.goalKm + ' km.'
+      : ' Stretch goal · ' + stretch.goalKm + ' km. ' + stretch.remaining + ' km to go.');
+    element.textContent = completed + (stretchMessage || '');
+  }
+
   async function refreshRuns() {
     if (!canWrite) return;
     const current = generation;
@@ -144,6 +159,7 @@
       if (current !== generation || fetchId !== readId) return;
       runs = latest;
       renderRuns();
+      renderGoal(profile.goal_km);
       $('history-status').textContent = runs.length ? '' : 'No runs logged yet.';
     } catch (error) {
       if (current !== generation || fetchId !== readId) return;
@@ -158,6 +174,8 @@
     canWrite = false;
     $('log-workspace').hidden = true;
     $('reload-runs').hidden = true;
+    $('log-goal').hidden = true;
+    $('log-goal').textContent = '';
     $('run-list').replaceChildren();
     if (dialog.open) dialog.close('cancel');
     runs = [];
@@ -268,6 +286,7 @@
       document.body.style.setProperty('--accent',profile.accent);
       runs = challengeRuns(profile);
       renderRuns();
+      renderGoal(profile.goal_km);
       $('history-status').textContent = runs.length ? '' : 'No runs logged yet.';
       canWrite = true;
       updateRunWindow();

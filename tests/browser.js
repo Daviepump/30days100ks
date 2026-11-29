@@ -101,6 +101,14 @@ async function main() {
       expect(width===320 ? a.bottom<b.top : a.right<b.left);
     }));
   }
+  await check('The public dashboard shows the stretch goal beside the completed original goal',() => frame('../?preview=complete',320,doc => {
+    const dave = doc.querySelector('[data-runner="dave"]');
+    expect(text(dave,'.runner-overview').includes('100 km goal completed'));
+    expect(text(dave,'.stretch-summary').includes('Stretch goal · 175 km'));
+    expect(text(dave,'.stretch-summary').includes('17 km'));
+    expect(!doc.querySelector('[data-runner="kate"] .stretch-summary'));
+    expect(doc.documentElement.scrollWidth <= 320);
+  }));
   await check('A failed backend read shows no false progress; a dynamic roster loads after retry',async () => {
     rfrMock.offline=true;
     await connected('./',390,async doc => {
@@ -138,9 +146,15 @@ async function main() {
       form.elements.distance.value='6';
       form.requestSubmit();
       await until(() => text(doc,'#run-list').includes('6 km'));
+      expect(doc.getElementById('log-goal').hidden);
+      doc.querySelector('#run-list button').click();
+      form.elements.distance.value='104';
+      form.requestSubmit();
+      await until(() => text(doc,'#log-goal').includes('Stretch goal · 195 km. 91 km to go.'));
       doc.querySelector('#run-list button:last-child').click();
       doc.getElementById('delete-dialog').close('delete');
       await until(() => !doc.querySelector('#run-list li'));
+      expect(doc.getElementById('log-goal').hidden);
       rfrMock.revoked=true;
       form.elements.distance.value='7';
       form.requestSubmit();

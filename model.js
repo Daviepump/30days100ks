@@ -66,12 +66,26 @@
     const expected = (scheduled.length - days) * target;
     const delta = total - expected;
     const remaining = Math.max(0, goalKm - total);
+    const completionDate = dates[cumulative.findIndex(distance => distance >= goalKm)];
+    let stretch = null;
+    if (completionDate) {
+      const daysAfterCompletion = scheduled.filter(date => date > completionDate);
+      const bonus = Math.floor(goalKm * daysAfterCompletion.length / (scheduled.length * 5)) * 5;
+      if (bonus > 0) {
+        const stretchGoal = Math.round((goalKm + bonus) * 1e9) / 1e9;
+        stretch = {
+          goalKm: stretchGoal,
+          remaining: Math.max(0, Math.round((stretchGoal - total) * 1e9) / 1e9),
+          days: daysAfterCompletion.filter(date => date >= today).length
+        };
+      }
+    }
     const timed = visible.filter(run => run.durationSeconds !== undefined);
     const time = timed.length ? timed.reduce((sum, run) => sum + run.durationSeconds, 0) : null;
     const status = before ? 'Challenge not started' : ended ? 'Challenge ended' : remaining === 0 ? 'Challenge completed' :
       Math.abs(delta) < 0.005 ? 'On track' : delta > 0 ? 'Ahead of target' : 'Behind target';
     return {
-      visible, grouped, daily, cumulative, total, remaining, days, expected, delta, status, time, goalKm, target,
+      visible, grouped, daily, cumulative, total, remaining, days, expected, delta, status, time, goalKm, target, stretch,
       percent: total / goalKm * 100, pace: timed.length ? time / sumDistance(timed) : null,
       required: remaining === 0 ? 0 : days ? remaining / days : null,
       longest: Math.max(0, ...visible.map(run => run.distanceKm)), active: daily.filter(Boolean).length,
