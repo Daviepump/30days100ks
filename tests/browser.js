@@ -87,6 +87,7 @@ async function main() {
       expect(cards[0].querySelector('.runner-name').textContent==='Dave');
       expect(doc.querySelectorAll('#scheduled-days').length===1);
       expect(text(doc,'#scheduled-days').includes('scheduled running days remaining'));
+      expect(text(doc,'#latest-run') === 'Latest run logged · Dave · 3 km');
       const [first,second]=cards.map(card=>card.querySelector('.runner-toggle'));
       expect(first.getAttribute('aria-expanded')==='false' && second.getAttribute('aria-expanded')==='false');
       const details=doc.getElementById(first.getAttribute('aria-controls'));
@@ -116,6 +117,7 @@ async function main() {
     const cards = [...doc.querySelectorAll('#results > section')];
     expect(cards.length === 2 && cards.every(card => text(card,'.ring-text strong') === '0 km'));
     expect(!doc.querySelector('.surprise-badge'));
+    expect(text(doc,'#latest-run') === 'No runs logged yet.');
   }));
   await check('A failed backend read shows no false progress; a dynamic roster loads after retry',async () => {
     rfrMock.offline=true;
@@ -127,6 +129,27 @@ async function main() {
       await until(() => doc.querySelectorAll('.ring-text').length===3);
       expect(text(doc,'#results').includes('Ada'));
     });
+  });
+  await check('Latest run uses when it was logged, including a backdated run',async () => {
+    rfrMock.now=Date.parse('2026-12-03T03:00:00Z');
+    rfrMock.publicRuns=[
+      {id:'first',participant:'dave',run_date:'2026-12-03',distance_km:4,
+        created_at:'2026-12-03T00:00:00.000Z',updated_at:'2026-12-03T02:00:00.000Z'},
+      {id:'second',participant:'kate',run_date:'2026-12-01',distance_km:5.5,
+        created_at:'2026-12-03T01:00:00.000Z',updated_at:'2026-12-03T01:00:00.000Z'},
+      {id:'future',participant:'ada',run_date:'2026-12-04',distance_km:3,
+        created_at:'2026-12-03T02:00:00.000Z',updated_at:'2026-12-03T02:00:00.000Z'}
+    ];
+    try {
+      await connected('./',320,async doc => {
+        await until(() => text(doc,'#latest-run') === 'Latest run logged · Kate · 5.5 km');
+        expect(doc.getElementById('dash-clock').nextElementSibling.id === 'latest-run');
+        expect(doc.documentElement.scrollWidth <= 320);
+      });
+    } finally {
+      delete rfrMock.now;
+      delete rfrMock.publicRuns;
+    }
   });
   await check('Private logging adds, edits and deletes; revoked sessions lose access',async () => {
     rfrMock.now=M.start-1;

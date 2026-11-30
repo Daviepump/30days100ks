@@ -34,6 +34,11 @@
     return answer(400,null,{code:'invalid'});
   };
   const success=data=>({data,error:null});
+  const publicProfiles=()=>profiles.filter(profile => profile.visible && profile.active).map(profile => ({
+    ...profile,
+    runs:(mock.publicRuns ?? []).filter(run => run.participant===profile.participant &&
+      Date.parse(run.created_at)>=RunningChallenge.start)
+  }));
   globalThis.supabase={createClient:()=>({
     rpc:async (name,args) => {
       if (mock.offline) return {error:{code:'network'}};
@@ -42,7 +47,29 @@
         if (profile) profile.visible=args.is_visible;
         return success(Boolean(profile));
       }
-      return success(profiles.filter(profile => profile.visible));
+      return success(publicProfiles());
+    },
+    from:() => {
+      let rows=publicProfiles().flatMap(profile => profile.runs);
+      const order=[];
+      const query={
+        select:()=>query,
+        gte:(key,value)=>{ rows=rows.filter(row=>row[key]>=value); return query; },
+        lte:(key,value)=>{ rows=rows.filter(row=>row[key]<=value); return query; },
+        order:(key,options)=>{ order.push([key,options.ascending]); return query; },
+        limit:async count=>{
+          if (mock.offline) return {error:{code:'network'}};
+          rows.sort((a,b)=>{
+            for (const [key,ascending] of order) {
+              const difference=a[key].localeCompare(b[key]);
+              if (difference) return ascending ? difference : -difference;
+            }
+            return 0;
+          });
+          return success(rows.slice(0,count));
+        }
+      };
+      return query;
     },
     auth:{
       getSession:async () => success({session:mock.admin ? {access_token:mock.admin} : null}),

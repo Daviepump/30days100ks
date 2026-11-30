@@ -1008,6 +1008,7 @@ dialog form{
 }
 .runner-grid > section { min-width:0; }
 .dash-clock .scheduled-days { margin:4px 0 0; font-size:.9rem; }
+.latest-run { padding:10px 14px; margin:8px 0 0; overflow-wrap:anywhere; }
 .runner-summary { text-align:center; padding:14px; }
 .runner-summary .runner-name { margin:0; font-size:1.4rem; }
 .runner-summary .ring { margin:6px auto; width:min(100%,252px); }

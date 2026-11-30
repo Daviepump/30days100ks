@@ -126,6 +126,7 @@
       id:'preview-' + index, date:dates[index], distanceKm,
       ...(index % 4 ? {durationSeconds: distanceKm * (320 + index * 3), elevationGainM: index * 14} : {})
     }] : []);
+    const latest = runs.at(-1);
     if (mode === 'example') runs.push({id:'preview-second', date:dates[0], distanceKm:2.5, durationSeconds:840});
     const makePayload = (entries,name,accent) => ({name,accent,
       challenge:config, goalKm:config.goalKm, lastUpdated:entries.length ? new Date(instant).toISOString() : null, runs:entries
@@ -134,7 +135,11 @@
       ...run, id:'kate-' + id, distanceKm:distanceKm / 2,
       ...(durationSeconds === undefined ? {} : {durationSeconds:durationSeconds / 2})
     }));
-    return {now:wall => instant + wall - origin, payload:{dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'), ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})}};
+    return {
+      now:wall => instant + wall - origin,
+      latestRun:latest ? {participant:'dave',id:latest.id} : null,
+      payload:{dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'), ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})}
+    };
   }
   const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
   if (typeof module !== 'undefined') module.exports = model;

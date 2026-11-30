@@ -229,17 +229,31 @@ function render() {
   $('empty-roster').hidden = Object.keys(snapshot).length !== 0;
 }
 
+function renderLatestRun(latest) {
+  const line = $('latest-run');
+  const runner = latest && Object.hasOwn(snapshot,latest.participant) ? snapshot[latest.participant] : null;
+  const run = runner?.runs.find(entry => entry.id === latest.id && entry.date <= today);
+  const message = run ? 'Latest run logged · ' + runner.name + ' · ' + km(run.distanceKm,3) :
+    latest === null ? 'No runs logged yet.' : '';
+  if (line.textContent !== message) line.textContent = message;
+  line.hidden = !message;
+}
+
 async function load() {
   if (loading) return;
   loading = requested = true;
   if (!snapshot) $('data-status').innerHTML = '<p class="notice">Loading running data…</p>';
   try {
-    const next = simulation?.payload ?? await RunningData.snapshot();
+    const [next,latest] = simulation ? [simulation.payload,simulation.latestRun] : await Promise.all([
+      RunningData.snapshot(),
+      phase === 'pre' ? undefined : RunningData.latestRun(today).catch(() => undefined)
+    ]);
     snapshot = Object.fromEntries(Object.entries(next).map(([slug,payload]) => [
       slug, {...payload,runs:M.validate(payload)}
     ]));
     $('data-status').replaceChildren();
     render();
+    renderLatestRun(latest);
   } catch (error) {
     if (phase === 'pre') return;
     const message = error.code === 'configuration' ? 'The live database has not been configured.' :
