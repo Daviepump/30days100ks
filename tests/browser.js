@@ -76,8 +76,31 @@ async function main() {
     expect(doc.querySelectorAll('#landing-roster li').length === 2);
     await until(() => doc.querySelectorAll('.ring-text').length === 2);
     expect(doc.getElementById('landing').hidden);
-    expect(text(doc,'#announcement') === 'THE CHALLENGE HAS BEGUN!');
+    expect(text(doc,'#announcement') === M.dailyQuote('2026-12-01'));
   }));
+  await check('The quote and Christmas theme change at Sydney midnight in an open dashboard',async () => {
+    rfrMock.now=Date.parse('2026-12-24T12:59:59Z');
+    try {
+      await connected('./',320,async doc => {
+        const banner = doc.getElementById('announcement');
+        const sleigh = doc.getElementById('christmas-sleigh');
+        await until(() => banner.textContent === M.dailyQuote('2026-12-24'));
+        expect(!banner.hidden && doc.documentElement.scrollWidth <= 320);
+        const defaultAccent = doc.defaultView.getComputedStyle(doc.body).getPropertyValue('--lime');
+        expect(sleigh.hidden && !doc.body.classList.contains('christmas'));
+        rfrMock.now+=1000;
+        await until(() => banner.textContent === M.dailyQuote('2026-12-25'));
+        expect(!banner.hidden && !sleigh.hidden && doc.body.classList.contains('christmas'));
+        expect(doc.defaultView.getComputedStyle(doc.body).getPropertyValue('--lime') !== defaultAccent);
+        expect(doc.documentElement.scrollWidth <= 320);
+        rfrMock.now+=86400000;
+        await until(() => banner.textContent === M.dailyQuote('2026-12-26'));
+        expect(sleigh.hidden && !doc.body.classList.contains('christmas'));
+        rfrMock.now=M.end;
+        await until(() => banner.hidden);
+      });
+    } finally { delete rfrMock.now; }
+  });
   for (const width of [1280,320]) {
     await check('Three independent runners, Christmas icons and layout at '+width+'px',() => frame('../?preview=example',width,doc => {
       const cards=[...doc.querySelectorAll('#results > section')];

@@ -1,11 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validate, phase, sydneyDay, stats, countdown, preview, config, surpriseAchievements } = require('../model.js');
+const { validate, phase, sydneyDay, stats, countdown, preview, config, dates, dailyQuote, surpriseAchievements } = require('../model.js');
 const run = (id, day, distanceKm, durationSeconds) => ({
   id, date: '2026-12-' + String(day).padStart(2, '0'), distanceKm,
   ...(durationSeconds === undefined ? {} : { durationSeconds })
 });
 const data = runs => ({ challenge: config, lastUpdated: null, runs });
+test('each December day has a unique 100 km comparison within the challenge dates', () => {
+  const quotes = dates.map(dailyQuote);
+  assert.equal(quotes.every(quote => quote?.startsWith('100 Ks is about ')), true);
+  assert.equal(new Set(quotes).size, 31);
+  assert.equal(quotes[0].includes('1,000,000 doughnuts'), true);
+  assert.equal(quotes[24].includes('666,667 candy canes'), true);
+  assert.deepEqual(quotes.filter(quote => quote.includes('wish Dave a happy birthday')), [quotes[28]]);
+  assert.equal(dailyQuote('2026-11-30'), null);
+  assert.equal(dailyQuote('2027-01-01'), null);
+});
 test('Sydney launch and finish are exact UTC instants', () => {
   assert.equal(phase(Date.parse('2026-11-30T12:59:59.999Z')), 'pre');
   assert.equal(phase(Date.parse('2026-11-30T13:00:00Z')), 'active');

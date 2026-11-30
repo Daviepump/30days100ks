@@ -6,6 +6,48 @@
   const dates = Array.from({length:31}, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0'));
   const restDay = '2026-12-25';
   const scheduled = dates.filter(date => date !== restDay);
+  // Each comparison uses an assumed length or width in centimetres.
+  const dailyMeasurements = [
+    ['doughnuts in a row', 10, 'Try explaining that order at the drive through.'],
+    ['rubber ducks beak to tail', 8, 'The bath is fully booked.'],
+    ['pool noodles end to end', 150, 'Finally, a course with no hard edges.'],
+    ['googly eyes in a row', 2, 'No pressure, but they’re all watching.'],
+    ['banana lengths', 20, 'Official course rating: slippery.'],
+    ['flamingo lawn ornaments standing on each other’s heads', 80, 'The balance is frankly impressive.'],
+    ['snags end to end', 15, 'Bunnings is going to need a bigger barbecue.'],
+    ['shopping trolleys parked nose to tail', 100, 'Naturally, every fourth wheel squeaks.'],
+    ['potato gems in a row', 3, 'The air fryer has requested annual leave.'],
+    ['garden gnomes stacked on their hats', 30, 'Nobody tell the strata committee.'],
+    ['single thongs heel to toe', 25, 'Good luck finding the matching ones.'],
+    ['toilet rolls stood on end', 10, 'Someone’s taken buying in bulk too far.'],
+    ['hot chips end to end', 8, 'The seagulls have filed a claim.'],
+    ['novelty whoopee cushions in a row', 20, 'The world’s loudest finish line.'],
+    ['Tim Tams end to end', 7, 'The kettle’s putting in overtime.'],
+    ['traffic cones laid tip to base', 50, 'Council says the detour is only temporary.'],
+    ['cricket bats handle to toe', 85, 'Somehow you’re still between wickets.'],
+    ['tiny toy dinosaurs nose to tail', 10, 'Nobody checked if they could run.'],
+    ['fish fingers end to end', 8, 'Bring tartare sauce and a forklift.'],
+    ['front doormats laid lengthwise', 60, 'Don’t forget to wipe your feet.'],
+    ['clothes pegs end to end', 7, 'Still no matching socks.'],
+    ['mini disco balls side by side', 12, 'Every kilometre is the dance floor.'],
+    ['party blowers fully unrolled', 25, 'Imagine the noise at the finish line.'],
+    ['little bows across the Christmas presents', 5, 'Someone’s going to need more tape.'],
+    ['candy canes laid tip to tip', 15, 'Merry Christmas. Today’s intervals are fridge, couch, repeat.'],
+    ['leftover prawns nose to tail', 12, 'That’s a big esky.'],
+    ['back scratchers end to end', 45, 'Finally, enough reach to get that one spot.'],
+    ['plastic vampire fangs side by side', 6, 'This is why we run in daylight.'],
+    ['tiny cocktail umbrellas lined up edge to edge', 10, 'Unofficial birthday rule. Your run only counts today if you wish Dave a happy birthday. 🎂'],
+    ['foam fingers laid fingertip to cuff', 45, 'You’d think one would point to the finish.'],
+    ['party poppers end to end', 5, 'If you’ve made it this far, pull one.']
+  ];
+  const measurementCount = new Intl.NumberFormat('en-AU');
+  function dailyQuote(date) {
+    const measurement = dailyMeasurements[dates.indexOf(date)];
+    if (!measurement) return null;
+    const [objects, centimetres, punchline] = measurement;
+    const count = measurementCount.format(Math.round(config.goalKm * 100000 / centimetres));
+    return config.goalKm + ' Ks is about ' + count + ' ' + objects + '. ' + punchline;
+  }
   const milestones = ['Getting Away With It', 'Halfway to Freedom', 'Almost Off the Hook', 'Responsibilities Successfully Avoided'];
   const surpriseMilestones = [
     {label:'Snuck Out for a Run', firstPercent:12},
@@ -141,7 +183,7 @@
       payload:{dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'), ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})}
     };
   }
-  const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
+  const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, dailyQuote, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
   if (typeof module !== 'undefined') module.exports = model;
   else globalThis.RunningChallenge = model;
 })();

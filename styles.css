@@ -1008,6 +1008,29 @@ dialog form{
 }
 .runner-grid > section { min-width:0; }
 .dash-clock .scheduled-days { margin:4px 0 0; font-size:.9rem; }
+body.christmas {
+  --lime:#ffdc91;
+  --panel:#192e27;
+  --border:#496455;
+  background:radial-gradient(ellipse at 90% 1%,#54232a,transparent 35rem),
+    radial-gradient(ellipse at 10% 15%,#213d2d,transparent 40rem),var(--bg);
+}
+.christmas .panel { background:linear-gradient(145deg,#243b32,var(--panel) 70%); }
+.christmas #announcement { background:#43252c; border-color:#876069; }
+.christmas-sleigh {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px,2vw,22px);
+  padding:10px;
+  border:1px solid #876069;
+  border-radius:16px;
+  background:radial-gradient(circle at 10px 12px,#fff9 1px,transparent 1.6px) 0 0 / 43px 37px,
+    linear-gradient(145deg,#5b2832,#2d2029 65%,#1b3329);
+  font-size:clamp(1.5rem,6vw,3.5rem);
+  line-height:1.3;
+}
+.christmas-sleigh span:is(:first-child,:last-child) { color:var(--lime); font-size:.55em; }
 .latest-run { padding:10px 14px; margin:8px 0 0; overflow-wrap:anywhere; }
 .runner-summary { text-align:center; padding:14px; }
 .runner-summary .runner-name { margin:0; font-size:1.4rem; }

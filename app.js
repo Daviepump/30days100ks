@@ -273,6 +273,12 @@ function tick() {
   if (dayChanged) {
     const remaining = M.scheduled.filter(date => date >= today).length;
     $('scheduled-days').textContent = remaining + ' scheduled running ' + (remaining === 1 ? 'day' : 'days') + ' remaining';
+    const quote = M.dailyQuote(today);
+    $('announcement').textContent = quote ?? '';
+    $('announcement').hidden = !quote;
+    const christmas = today === M.restDay;
+    document.body.classList.toggle('christmas',christmas);
+    $('christmas-sleigh').hidden = !christmas;
   }
   if (nextPhase !== phase) {
     const launched = phase === 'pre' && nextPhase === 'active';
@@ -280,21 +286,13 @@ function tick() {
     $('dashboard').hidden = nextPhase === 'pre';
     $('finish-title').textContent = nextPhase === 'ended' ? 'Challenge finished · Final results' : 'Time to the finish';
     $('finish-clock').hidden = nextPhase === 'ended';
-    if (launched || (nextPhase === 'active' && M.sydneyDay(instant) === M.config.startDate)) {
-      $('announcement').textContent = 'THE CHALLENGE HAS BEGUN!';
-      $('announcement').hidden = false;
-    }
-    if (nextPhase === 'ended') $('announcement').hidden = true;
     if (launched) { $('dashboard').classList.add('launching'); celebrate(); }
     phase = nextPhase;
     if (launched && !simulation) load();
   }
   if (phase === 'pre') launchClock(M.start - instant);
   if (phase === 'active') finishClock(M.end - instant);
-  if (dayChanged) {
-    if (today !== M.config.startDate) $('announcement').hidden = true;
-    if (requested) render();
-  }
+  if (dayChanged && requested) render();
   if (!requested) load();
 }
 tick();
