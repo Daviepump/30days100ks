@@ -131,6 +131,7 @@ function renderParticipant(slug, payload, position) {
   previous.set(slug,signature);
   const r = M.stats(payload.runs,today,payload.goalKm);
   const complete = r.remaining === 0;
+  const surprises = M.surpriseAchievements(r,slug);
   const tiles = [
     ['Longest run',r.visible.length ? km(r.longest) : '—','mountain'],['Runs recorded',r.visible.length,'activity'],
     ['Average pace',pace(r.pace),'time','Runs with recorded durations'],['Total running time',duration(r.time),'time','Recorded durations'],
@@ -163,7 +164,9 @@ function renderParticipant(slug, payload, position) {
     '</div><div class="chart-grid">' + chart(r,today,false) + chart(r,today,true) +
     '</div><h2 class="section-title">Achievements</h2><div class="badge-grid">' + M.milestones.map((label,i) => '<div class="panel badge' +
       (r.milestones[i] ? ' unlocked' : '') + '">' + icon(r.milestones[i] ? (i === M.milestones.length - 1 ? 'trophy' : 'flag') : 'lock') + '<div><strong>' + label + '</strong><small>' +
-      (i+1)*25 + ' km · ' + (r.milestones[i] ? dLabel(r.milestones[i]) : 'Locked') + '</small></div></div>').join('') +
+      km(r.milestoneTargets[i],3) + ' · ' + (r.milestones[i] ? dLabel(r.milestones[i]) : 'Locked') + '</small></div></div>').join('') +
+    surprises.map(({label,date}) => '<div class="panel badge unlocked surprise-badge">' + icon('bolt') +
+      '<div><strong>' + label + '</strong><small>Surprise achievement · ' + dLabel(date) + '</small></div></div>').join('') +
     '</div><div class="details-grid"><section class="panel"><h2>December activity</h2>' +
     '<div class="week">' + ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => '<span>' + day + '</span>').join('') +
     '</div><div class="calendar"><span></span>' + calendar + '</div></section><section class="panel"><h2>Recent runs</h2>' + activities(r.visible) +

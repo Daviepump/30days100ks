@@ -7,6 +7,23 @@
   const restDay = '2026-12-25';
   const scheduled = dates.filter(date => date !== restDay);
   const milestones = ['Getting Away With It', 'Halfway to Freedom', 'Almost Off the Hook', 'Responsibilities Successfully Avoided'];
+  const surpriseMilestones = [
+    {label:'Snuck Out for a Run', firstPercent:12},
+    {label:'Found a Second Wind', firstPercent:35},
+    {label:'Worked Up a Sweat', firstPercent:62}
+  ];
+  const distanceAtPercent = (goalKm, percent) => Math.ceil(Math.round(goalKm * 1000) * percent / 100) / 1000;
+  const milestoneDate = (cumulative, distanceKm) => dates[cumulative.findIndex(total => total >= distanceKm)];
+  function surpriseAchievements(result, runner) {
+    // The same runner gets the same secret thresholds on every device.
+    let seed = 2166136261;
+    for (const character of runner) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619);
+    return surpriseMilestones.flatMap(({label, firstPercent}, index) => {
+      const percent = firstPercent + ((seed >>> (index * 8)) & 255) % 11;
+      const date = milestoneDate(result.cumulative, distanceAtPercent(result.goalKm, percent));
+      return date ? [{label,date}] : [];
+    });
+  }
   const formatter = new Intl.DateTimeFormat('en', {timeZone:config.timezone, year:'numeric', month:'2-digit', day:'2-digit'});
   function sydneyDay(now) {
     const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, p.value]));
@@ -84,12 +101,13 @@
     const time = timed.length ? timed.reduce((sum, run) => sum + run.durationSeconds, 0) : null;
     const status = before ? 'Challenge not started' : ended ? 'Challenge ended' : remaining === 0 ? 'Challenge completed' :
       Math.abs(delta) < 0.005 ? 'On track' : delta > 0 ? 'Ahead of target' : 'Behind target';
+    const milestoneTargets = milestones.map((_, i) => distanceAtPercent(goalKm, (i + 1) * 25));
     return {
       visible, grouped, daily, cumulative, total, remaining, days, expected, delta, status, time, goalKm, target, stretch,
       percent: total / goalKm * 100, pace: timed.length ? time / sumDistance(timed) : null,
       required: remaining === 0 ? 0 : days ? remaining / days : null,
       longest: Math.max(0, ...visible.map(run => run.distanceKm)), active: daily.filter(Boolean).length,
-      current, longestStreak, milestones: milestones.map((_, i) => dates[cumulative.findIndex(distance => distance >= (i + 1) * 25)])
+      current, longestStreak, milestoneTargets, milestones: milestoneTargets.map(distance => milestoneDate(cumulative, distance))
     };
   }
   function preview(mode, origin) {
@@ -118,7 +136,7 @@
     }));
     return {now:wall => instant + wall - origin, payload:{dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'), ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})}};
   }
-  const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, phase, countdown, validDate, validate, stats, preview};
+  const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
   if (typeof module !== 'undefined') module.exports = model;
   else globalThis.RunningChallenge = model;
 })();

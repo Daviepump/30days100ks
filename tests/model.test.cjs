@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validate, phase, sydneyDay, stats, countdown, preview, config } = require('../model.js');
+const { validate, phase, sydneyDay, stats, countdown, preview, config, surpriseAchievements } = require('../model.js');
 const run = (id, day, distanceKm, durationSeconds) => ({
   id, date: '2026-12-' + String(day).padStart(2, '0'), distanceKm,
   ...(durationSeconds === undefined ? {} : { durationSeconds })
@@ -78,4 +78,28 @@ test('stretch goals respect personal targets and only unlock for a positive roun
   assert.equal(stats([run('a', 20, 99)], '2026-12-20', 100).stretch, null);
   assert.equal(stats([run('a', 30, 100)], '2026-12-30', 100).stretch, null);
   assert.equal(stats([run('a', 31, 100)], '2026-12-31', 100).stretch, null);
+});
+
+test('standard achievements scale to a runner’s goal', () => {
+  const result = stats([run('a', 1, 2.5)], '2026-12-01', 5);
+  assert.deepEqual(result.milestoneTargets, [1.25, 2.5, 3.75, 5]);
+  assert.equal(result.milestones.filter(Boolean).length, 2);
+});
+
+test('surprise achievements start hidden and unlock at stable runner-specific points', () => {
+  const runs = Array.from({length:20}, (_, i) => run('r' + i, i + 1, 0.25));
+  assert.deepEqual(surpriseAchievements(stats(runs, '2026-12-01', 5), 'justin'), []);
+  const progress = stats(runs, '2026-12-05', 5);
+  const first = surpriseAchievements(progress, 'justin');
+  assert.equal(first.length, 1);
+  const complete = stats(runs, '2026-12-20', 5);
+  const earned = surpriseAchievements(complete, 'justin');
+  assert.equal(earned.length, 3);
+  assert.deepEqual(earned.slice(0,1), first);
+  assert.deepEqual(surpriseAchievements(complete, 'justin'), earned);
+  const increments = Array.from({length:25}, (_, i) => run('r' + i, i + 1, 4));
+  const other = stats(increments, '2026-12-26', 100);
+  const dave = surpriseAchievements(other, 'dave');
+  const kate = surpriseAchievements(other, 'kate');
+  assert.equal(dave.some((badge, i) => badge.date !== kate[i].date), true);
 });

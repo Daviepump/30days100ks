@@ -107,7 +107,15 @@ async function main() {
     expect(text(dave,'.stretch-summary').includes('Stretch goal · 175 km'));
     expect(text(dave,'.stretch-summary').includes('17 km'));
     expect(!doc.querySelector('[data-runner="kate"] .stretch-summary'));
+    dave.querySelector('.runner-toggle').click();
+    expect(dave.querySelectorAll('.surprise-badge').length === 3);
+    expect(text(dave,'.surprise-badge').includes('Surprise achievement'));
     expect(doc.documentElement.scrollWidth <= 320);
+  }));
+  await check('Kickoff shows zero distance and keeps surprise achievements hidden',() => frame('../?preview=zero',320,doc => {
+    const cards = [...doc.querySelectorAll('#results > section')];
+    expect(cards.length === 2 && cards.every(card => text(card,'.ring-text strong') === '0 km'));
+    expect(!doc.querySelector('.surprise-badge'));
   }));
   await check('A failed backend read shows no false progress; a dynamic roster loads after retry',async () => {
     rfrMock.offline=true;
