@@ -90,6 +90,24 @@ test('stretch goals respect personal targets and only unlock for a positive roun
   assert.equal(stats([run('a', 31, 100)], '2026-12-31', 100).stretch, null);
 });
 
+test('Justin gets stable repeated bonuses from 5 to 10 km after each goal', () => {
+  const justin = '4c9ffc9b-c273-41cd-b696-b04b1a1e53b0';
+  const today = '2026-12-05';
+  const progress = distance => stats([run('a', 5, distance)], today, 5, justin);
+  assert.equal(progress(4.999).stretch, null);
+  let reached = 5;
+  for (let i = 0; i < 10; i++) {
+    const result = progress(reached);
+    const bonus = result.stretch.goalKm - reached;
+    assert.equal(result.remaining, 0);
+    assert.equal(Number.isInteger(bonus) && bonus >= 5 && bonus <= 10, true);
+    assert.equal(result.stretch.remaining, bonus);
+    assert.deepEqual(progress(reached + 0.5).stretch, {...result.stretch, remaining:bonus - 0.5});
+    assert.deepEqual(stats([run('b', 5, reached)], today, undefined, justin).stretch, result.stretch);
+    reached = result.stretch.goalKm;
+  }
+});
+
 test('standard achievements scale to a runner’s goal', () => {
   const result = stats([run('a', 1, 2.5)], '2026-12-01', 5);
   assert.deepEqual(result.milestoneTargets, [1.25, 2.5, 3.75, 5]);

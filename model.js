@@ -6,6 +6,7 @@
   const dates = Array.from({length:31}, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0'));
   const restDay = '2026-12-25';
   const scheduled = dates.filter(date => date !== restDay);
+  const justinRosterId = '4c9ffc9b-c273-41cd-b696-b04b1a1e53b0';
   // Each comparison uses an assumed length or width in centimetres.
   const dailyMeasurements = [
     ['doughnuts in a row', 10, 'Try explaining that order at the drive through.'],
@@ -102,7 +103,32 @@
     }
     return data.runs.filter(run => dates.includes(run.date)).sort((a,b) => a.date.localeCompare(b.date));
   }
-  function stats(runs, today, goalKm = config.goalKm) {
+  function stretchGoalFor(total, goalKm, today, completionDate, participant) {
+    if (!completionDate) return null;
+    const repeat = participant === justinRosterId;
+    const runningDays = repeat ? scheduled : scheduled.filter(date => date > completionDate);
+    let bonusKm = 0;
+    if (repeat) {
+      // Replay a seeded draw for each target so both pages show the same bonus after a reload.
+      let seed = start >>> 0;
+      const extraKm = Math.round((total - goalKm) * 1e9) / 1e9;
+      while (bonusKm <= extraKm) {
+        seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+        bonusKm += 5 + (seed >>> 16) % 6;
+      }
+    } else {
+      bonusKm = Math.floor(goalKm * runningDays.length / (scheduled.length * 5)) * 5;
+    }
+    if (bonusKm === 0) return null;
+    const stretchGoal = Math.round((goalKm + bonusKm) * 1e9) / 1e9;
+    return {
+      goalKm: stretchGoal,
+      remaining: Math.max(0, Math.round((stretchGoal - total) * 1e9) / 1e9),
+      days: runningDays.filter(date => date >= today).length
+    };
+  }
+  function stats(runs, today, goalKm, participant) {
+    goalKm ??= participant === justinRosterId ? 5 : config.goalKm;
     const target = goalKm / scheduled.length;
     const before = today < dates[0];
     const ended = today > dates.at(-1);
@@ -126,19 +152,7 @@
     const delta = total - expected;
     const remaining = Math.max(0, goalKm - total);
     const completionDate = dates[cumulative.findIndex(distance => distance >= goalKm)];
-    let stretch = null;
-    if (completionDate) {
-      const daysAfterCompletion = scheduled.filter(date => date > completionDate);
-      const bonus = Math.floor(goalKm * daysAfterCompletion.length / (scheduled.length * 5)) * 5;
-      if (bonus > 0) {
-        const stretchGoal = Math.round((goalKm + bonus) * 1e9) / 1e9;
-        stretch = {
-          goalKm: stretchGoal,
-          remaining: Math.max(0, Math.round((stretchGoal - total) * 1e9) / 1e9),
-          days: daysAfterCompletion.filter(date => date >= today).length
-        };
-      }
-    }
+    const stretch = stretchGoalFor(total,goalKm,today,completionDate,participant);
     const timed = visible.filter(run => run.durationSeconds !== undefined);
     const time = timed.length ? timed.reduce((sum, run) => sum + run.durationSeconds, 0) : null;
     const status = before ? 'Challenge not started' : ended ? 'Challenge ended' : remaining === 0 ? 'Challenge completed' :

@@ -129,7 +129,7 @@ function renderParticipant(slug, payload, position) {
   section.querySelector('.runner-toggle').setAttribute('aria-label',
     section.querySelector('.runner-toggle').textContent + ' for ' + payload.name);
   previous.set(slug,signature);
-  const r = M.stats(payload.runs,today,payload.goalKm);
+  const r = M.stats(payload.runs,today,payload.goalKm,slug);
   const complete = r.remaining === 0;
   const surprises = M.surpriseAchievements(r,slug);
   const tiles = [

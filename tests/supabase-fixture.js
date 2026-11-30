@@ -4,6 +4,7 @@
   globalThis.RunningSupabaseConfig={url:'https://test.supabase.co',publishableKey:'sb_publishable_fake'};
   const profiles=[['dave','Dave','#B9F94B'],['kate','Kate','#D59BFF'],['ada','Ada','#93C5FD']]
     .map(([participant,display_name,accent])=>({participant,display_name,accent,goal_km:100,active:true,visible:true,display_order:10,runs:[]}));
+  if (mock.extraRunner) profiles.push({...mock.extraRunner,active:true,visible:true,display_order:20,runs:[]});
   const nativeFetch=window.fetch;
   window.fetch=(url,options) => {
     if (url!=='https://test.supabase.co/functions/v1/challenge') return nativeFetch(url,options);
@@ -19,7 +20,10 @@
       }
     }
     if (mock.revoked || payload.session!=='local-simulated-session') return answer(403,null,{code:'denied'});
-    if (payload.action==='participant.list') return answer(200,{...profiles[0],runs:mock.records});
+    if (payload.action==='participant.list') {
+      const {display_name,accent} = mock.extraRunner ?? profiles[0];
+      return answer(200,{display_name,accent,runs:mock.records});
+    }
     if (payload.action==='participant.save') {
       const index=mock.records.findIndex(item=>item.id===payload.id);
       const timestamp=new Date(Date.now()).toISOString();

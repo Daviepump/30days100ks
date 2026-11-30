@@ -132,8 +132,9 @@
     return profile.runs.filter(run => Date.parse(run.created_at) >= M.start).map(RunningData.normalize);
   }
 
-  function renderGoal(goalKm) {
-    const {remaining, stretch} = M.stats(runs,M.sydneyDay(Date.now()),goalKm);
+  function renderGoal(profile) {
+    const participant = profile.participant ?? profile.runs[0]?.participant;
+    const {goalKm, remaining, stretch} = M.stats(runs,M.sydneyDay(Date.now()),profile.goal_km,participant);
     const element = $('log-goal');
     element.hidden = remaining > 0;
     if (element.hidden) {
@@ -159,7 +160,7 @@
       if (current !== generation || fetchId !== readId) return;
       runs = latest;
       renderRuns();
-      renderGoal(profile.goal_km);
+      renderGoal(profile);
       $('history-status').textContent = runs.length ? '' : 'No runs logged yet.';
     } catch (error) {
       if (current !== generation || fetchId !== readId) return;
@@ -286,7 +287,7 @@
       document.body.style.setProperty('--accent',profile.accent);
       runs = challengeRuns(profile);
       renderRuns();
-      renderGoal(profile.goal_km);
+      renderGoal(profile);
       $('history-status').textContent = runs.length ? '' : 'No runs logged yet.';
       canWrite = true;
       updateRunWindow();

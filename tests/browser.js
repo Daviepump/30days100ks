@@ -174,6 +174,30 @@ async function main() {
       delete rfrMock.publicRuns;
     }
   });
+  await check('Justin’s next bonus agrees on the dashboard and private run log',async () => {
+    const participant='4c9ffc9b-c273-41cd-b696-b04b1a1e53b0';
+    rfrMock.extraRunner={participant,display_name:'Justin',accent:'#93C5FD',goal_km:5};
+    const date='2026-12-01';
+    const secondTarget=M.stats([{id:'first',date,distanceKm:5}],date,5,participant).stretch.goalKm;
+    const nextTarget=M.stats([{id:'first',date,distanceKm:secondTarget}],date,5,participant).stretch.goalKm;
+    const stamp='2026-11-30T14:00:00.000Z';
+    rfrMock.publicRuns=rfrMock.records=[{id:'first',participant,run_date:date,distance_km:secondTarget,
+      created_at:stamp,updated_at:stamp}];
+    sessionStorage.setItem('rfr-participant-session','local-simulated-session');
+    try {
+      await connected('./',320,async doc => {
+        await until(() => text(doc,'[data-runner="' + participant + '"] .stretch-summary').includes(nextTarget+' km'));
+      });
+      await connected('log/',320,async doc => {
+        await until(() => text(doc,'#log-goal').includes('5 km goal completed. Stretch goal · '+nextTarget+' km.'));
+      });
+    } finally {
+      sessionStorage.removeItem('rfr-participant-session');
+      delete rfrMock.extraRunner;
+      delete rfrMock.publicRuns;
+      rfrMock.records=[];
+    }
+  });
   await check('Private logging adds, edits and deletes; revoked sessions lose access',async () => {
     rfrMock.now=M.start-1;
     rfrMock.records=[{id:'rehearsal',run_date:'2026-12-02',distance_km:5.25,
