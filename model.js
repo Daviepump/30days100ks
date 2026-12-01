@@ -151,6 +151,17 @@
     const expected = (scheduled.length - days) * target;
     const delta = total - expected;
     const remaining = Math.max(0, goalKm - total);
+    const elapsed = scheduled.filter(date => date <= today).length;
+    let projection = null;
+    if (total > 0 && elapsed > 0 && elapsed < scheduled.length) {
+      const dailyAverage = total / elapsed;
+      let futureDays = 0;
+      const distances = dates.map(date => {
+        if (date > today && date !== restDay) futureDays++;
+        return total + dailyAverage * futureDays;
+      });
+      projection = {dailyAverage, distances, finishKm:distances.at(-1)};
+    }
     const completionDate = dates[cumulative.findIndex(distance => distance >= goalKm)];
     const stretch = stretchGoalFor(total,goalKm,today,completionDate,participant);
     const timed = visible.filter(run => run.durationSeconds !== undefined);
@@ -159,7 +170,7 @@
       Math.abs(delta) < 0.005 ? 'On track' : delta > 0 ? 'Ahead of target' : 'Behind target';
     const milestoneTargets = milestones.map((_, i) => distanceAtPercent(goalKm, (i + 1) * 25));
     return {
-      visible, grouped, daily, cumulative, total, remaining, days, expected, delta, status, time, goalKm, target, stretch,
+      visible, grouped, daily, cumulative, total, remaining, days, expected, delta, status, time, goalKm, target, stretch, projection,
       percent: total / goalKm * 100, pace: timed.length ? time / sumDistance(timed) : null,
       required: remaining === 0 ? 0 : days ? remaining / days : null,
       longest: Math.max(0, ...visible.map(run => run.distanceKm)), active: daily.filter(Boolean).length,

@@ -119,6 +119,13 @@ async function main() {
       expect(!details.inert && first.getAttribute('aria-expanded')==='true');
       expect(second.getAttribute('aria-expanded')==='false');
       expect(details.querySelector('.calendar') && details.querySelector('.chart-grid'));
+      const forecast = details.querySelector('.projection-summary').closest('section');
+      expect(text(forecast,'.projection-summary') === 'Projected finish 126.25 km · So far 4.21 km/day');
+      expect(forecast.querySelector('.projected-line'));
+      const picker = forecast.querySelector('.chart-picker input');
+      picker.value = 31;
+      picker.dispatchEvent(new doc.defaultView.Event('input'));
+      expect(text(forecast,'.chart-tooltip') === '31 Dec · Projected 126.25 km · Expected 100 km');
       first.click();
       expect(details.inert && first.getAttribute('aria-expanded')==='false');
       const a=cards[0].getBoundingClientRect(), b=cards[1].getBoundingClientRect();
@@ -140,6 +147,7 @@ async function main() {
     const cards = [...doc.querySelectorAll('#results > section')];
     expect(cards.length === 2 && cards.every(card => text(card,'.ring-text strong') === '0 km'));
     expect(!doc.querySelector('.surprise-badge'));
+    expect(!doc.querySelector('.projection-summary'));
     expect(text(doc,'#latest-run') === 'No runs logged yet.');
   }));
   await check('A failed backend read shows no false progress; a dynamic roster loads after retry',async () => {

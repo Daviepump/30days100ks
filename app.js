@@ -62,15 +62,19 @@ function stretchSummary(stretch) {
 function chart(result, today, cumulative) {
   const values = cumulative ? result.cumulative : result.daily;
   const reference = cumulative ? result.goalKm : result.target;
-  const limit = Math.ceil(Math.max(reference, ...values) / (cumulative ? 50 : 5)) * (cumulative ? 50 : 5);
+  const projection = cumulative ? result.projection : null;
+  const limit = Math.ceil(Math.max(reference, projection?.finishKm ?? 0, ...values) / (cumulative ? 50 : 5)) * (cumulative ? 50 : 5);
   const expected = M.dates.map(date => M.scheduled.filter(day => day <= date).length * result.target);
   const highDay = Math.max(...result.daily);
   const x = i => 47 + i * 12;
   const y = v => 151 - 134 * v / limit;
   const todayIndex = M.dates.indexOf(today);
   const lastIndex = today > M.dates.at(-1) ? 30 : todayIndex;
+  const projectedLine = projection ? '<polyline class="projected-line" points="' +
+    projection.distances.slice(lastIndex).map((v,i) => x(lastIndex+i) + ',' + y(v)).join(' ') +
+    '" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>' : '';
   const series = cumulative
-    ? '<polyline points="' + values.slice(0,lastIndex+1).map((v,i) => x(i) + ',' + y(v)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="3"/>' +
+    ? projectedLine + '<polyline points="' + values.slice(0,lastIndex+1).map((v,i) => x(i) + ',' + y(v)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="3"/>' +
       (lastIndex >= 0 ? '<circle cx="' + x(lastIndex) + '" cy="' + y(values[lastIndex]) + '" r="4" fill="var(--accent)"/>' : '') +
       '<polyline points="' + expected.map((v,i) => x(i) + ',' + y(v)).join(' ') + '" fill="none" stroke="#a6b4c4" stroke-width="1.8" stroke-dasharray="5 4"/>'
     : values.map((v,i) => '<rect x="' + (x(i)-4) + '" y="' + (v ? y(v) : 149) + '" width="8" height="' + (v ? 151-y(v) : 2) +
@@ -79,12 +83,16 @@ function chart(result, today, cumulative) {
     '" text-anchor="end">' + fmt(v,1) + '</text>').join('') +
     [0,6,13,20,30].map(i => '<text x="' + x(i) + '" y="170" text-anchor="middle">' + (i+1) + '</text>').join('');
   const title = cumulative ? 'Cumulative running progress' : 'Daily running distance';
-  const labels = M.dates.map((date,i) => (i+1) + ' Dec · ' + (cumulative && i > lastIndex ? 'Future date' : km(values[i])) +
+  const labels = M.dates.map((date,i) => (i+1) + ' Dec · ' +
+    (cumulative && i > lastIndex ? (projection ? 'Projected ' + km(projection.distances[i]) : 'Future date') : km(values[i])) +
     (cumulative ? ' · Expected ' + km(expected[i]) : values[i] && values[i] === highDay ? ' · Longest day' : '') +
     (i === todayIndex ? ' · Today' : ''));
-  return '<section class="panel"><h2>' + title + '</h2><div class="legend"><span>Recorded km</span><span style="--key:#a6b4c4">' +
+  const projectionSummary = projection ? '<p class="muted projection-summary"><strong>Projected finish ' + km(projection.finishKm) +
+    '</strong> · So far ' + km(projection.dailyAverage) + '/day</p>' : '';
+  return '<section class="panel"><h2>' + title + '</h2>' + projectionSummary + '<div class="legend"><span>Recorded km</span><span style="--key:#a6b4c4">' +
     (cumulative ? 'Expected progress' : 'Daily target · ' + km(result.target)) + '</span><span style="--key:#f4bc68">' + (cumulative ? km(result.goalKm) + ' finish' : 'Longest day') +
-    '</span></div><div class="chart-frame"><svg viewBox="0 0 430 179" aria-hidden="true"><g fill="#a6b4c4" font-size="11" font-family="monospace">' +
+    '</span>' + (projection ? '<span style="--key:#7dd3fc">Projected progress</span>' : '') +
+    '</div><div class="chart-frame"><svg viewBox="0 0 430 179" aria-hidden="true"><g fill="#a6b4c4" font-size="11" font-family="monospace">' +
     axes + '</g>' + (!cumulative && todayIndex >= 0 ? '<rect x="' + (x(todayIndex)-6) + '" y="15" width="12" height="136" fill="#adc78b" opacity=".22"/>' : '') +
     '<g class="chart-series">' + series + '</g><path d="M41 ' + y(reference) + 'H414" stroke="' + (cumulative ? '#f4bc68' : '#a6b4c4') +
     '" stroke-dasharray="4 4"/></svg><div class="chart-hit">' + labels.map(label => '<button aria-label="' + label + '"></button>').join('') +

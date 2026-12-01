@@ -30,6 +30,19 @@ test('first day includes today, zero runs and an initial target of 3.33', () => 
   assert.equal(result.required.toFixed(2), '3.33');
   assert.equal(result.status, 'On track');
   assert.equal(result.pace, null);
+  assert.equal(result.projection, null);
+});
+test('finish projection uses scheduled days elapsed, counts all logged kilometres, and pauses on Christmas', () => {
+  const first = stats([run('a',1,6),run('future',2,8)], '2026-12-01').projection;
+  assert.equal(first.dailyAverage, 6);
+  assert.equal(first.finishKm, 180);
+  assert.equal(first.distances[23], first.distances[24]);
+  const second = stats([run('a',1,6),run('b',2,5)], '2026-12-02').projection;
+  assert.equal(second.dailyAverage, 5.5);
+  assert.equal(second.finishKm, 165);
+  assert.equal(stats([run('a',1,6)], '2026-12-02').projection.finishKm, 90);
+  assert.equal(stats([run('a',25,12)], '2026-12-25').projection.finishKm, 15);
+  assert.equal(stats([run('a',1,6)], '2026-12-31').projection, null);
 });
 test('validation rejects duplicate IDs, invalid dates, distance and optional measurements', () => {
   for (const runs of [[run('r',1,5), run('r',2,6)], [run('r',32,5)], [run('r',1,0)], [run('r',1,5,0)], [run('r',1,Infinity)]]) {
