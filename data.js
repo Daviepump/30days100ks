@@ -91,7 +91,7 @@
     return unwrap(db.from('rfr_runs').select('id,participant')
       .gte('created_at',new Date(M.start).toISOString())
       .eq('run_date',today)
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3));
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(M.recentRunLimit));
   }
 
   async function edge(action,payload = {},bearer) {

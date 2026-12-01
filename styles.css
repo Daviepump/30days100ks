@@ -1034,8 +1034,10 @@ body.christmas {
 .todays-runs { padding:10px 14px; margin:8px 0 0; overflow-wrap:anywhere; }
 .todays-runs h2 { margin:0 0 5px; font-size:1rem; }
 .todays-runs p,.todays-runs ul { margin:0; }
-.todays-runs ul { padding:0; list-style:none; }
-.todays-runs li { padding:3px 0; }
+.todays-runs ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; padding:0; list-style:none; }
+.todays-runs li { min-width:0; padding:3px 0; }
+.todays-runs li span { display:block; }
+.todays-runs li span + span { color:var(--muted); font-size:.875rem; }
 .runner-summary { text-align:center; padding:14px; }
 .runner-summary .runner-name { margin:0; font-size:1.4rem; }
 .runner-summary .ring { margin:6px auto; width:min(100%,252px); }

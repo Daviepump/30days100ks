@@ -110,7 +110,7 @@ async function main() {
       expect(cards[0].querySelector('.runner-name').textContent==='Dave');
       expect(doc.querySelectorAll('#scheduled-days').length===1);
       expect(text(doc,'#scheduled-days').includes('scheduled running days remaining'));
-      expect(text(doc,'#todays-runs-list') === 'Dave · 3 kmKate · 1.5 km');
+      expect(text(doc,'#todays-runs-list') === 'Dave3 kmKate1.5 km');
       const [first,second]=cards.map(card=>card.querySelector('.runner-toggle'));
       expect(first.getAttribute('aria-expanded')==='false' && second.getAttribute('aria-expanded')==='false');
       const details=doc.getElementById(first.getAttribute('aria-controls'));
@@ -162,8 +162,8 @@ async function main() {
       expect(text(doc,'#results').includes('Ada'));
     });
   });
-  await check('Today’s runs lists up to three by logging time and refreshes at Sydney midnight',async () => {
-    rfrMock.now=Date.parse('2026-12-03T03:00:00Z');
+  await check('Today’s runs lists the latest six in two rows and refreshes at Sydney midnight',async () => {
+    rfrMock.now=Date.parse('2026-12-03T04:00:00Z');
     rfrMock.publicRuns=[
       {id:'first',participant:'dave',run_date:'2026-12-03',distance_km:4,
         created_at:'2026-12-03T00:00:00.000Z',updated_at:'2026-12-03T02:30:00.000Z'},
@@ -175,14 +175,25 @@ async function main() {
         created_at:'2026-12-03T01:00:00.000Z',updated_at:'2026-12-03T01:00:00.000Z'},
       {id:'fifth',participant:'ada',run_date:'2026-12-03',distance_km:8,
         created_at:'2026-12-03T02:00:00.000Z',updated_at:'2026-12-03T02:00:00.000Z'},
+      {id:'sixth',participant:'dave',run_date:'2026-12-03',distance_km:9,
+        created_at:'2026-12-03T02:10:00.000Z',updated_at:'2026-12-03T02:10:00.000Z'},
+      {id:'seventh',participant:'kate',run_date:'2026-12-03',distance_km:10,
+        created_at:'2026-12-03T02:20:00.000Z',updated_at:'2026-12-03T02:20:00.000Z'},
+      {id:'eighth',participant:'ada',run_date:'2026-12-03',distance_km:11,
+        created_at:'2026-12-03T03:00:00.000Z',updated_at:'2026-12-03T03:00:00.000Z'},
       {id:'future',participant:'ada',run_date:'2026-12-04',distance_km:3,
         created_at:'2026-12-03T02:00:00.000Z',updated_at:'2026-12-03T02:00:00.000Z'}
     ];
     try {
       await connected('./',320,async doc => {
-        const entries=()=>[...doc.querySelectorAll('#todays-runs-list li')].map(item=>item.textContent);
-        await until(() => entries().length === 3);
-        assertions.deepEqual(entries(),['Ada · 8 km','Dave · 7 km','Kate · 6 km']);
+        const items=()=>[...doc.querySelectorAll('#todays-runs-list li')];
+        const entries=()=>items().map(item=>[...item.children].map(part=>part.textContent).join(' · '));
+        await until(() => entries().length === 6);
+        assertions.deepEqual(entries(),['Ada · 11 km','Kate · 10 km','Dave · 9 km','Ada · 8 km','Dave · 7 km','Kate · 6 km']);
+        const boxes=items().map(item=>item.getBoundingClientRect());
+        expect(boxes.slice(0,3).every(box=>box.top===boxes[0].top));
+        expect(boxes.slice(3).every(box=>box.top===boxes[3].top));
+        expect(boxes[3].top>boxes[0].top && boxes[3].left===boxes[0].left);
         expect(doc.getElementById('dash-clock').nextElementSibling.id === 'todays-runs');
         expect(doc.documentElement.scrollWidth <= 320);
         rfrMock.now=Date.parse('2026-12-03T13:00:00Z');

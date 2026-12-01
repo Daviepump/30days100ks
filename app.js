@@ -244,14 +244,19 @@ function renderRecentRuns(recent) {
   const entries = recent.flatMap(({participant,id}) => {
     const runner = Object.hasOwn(snapshot,participant) ? snapshot[participant] : null;
     const run = runner?.runs.find(entry => entry.id === id && entry.date === today);
-    return run ? [runner.name + ' · ' + km(run.distanceKm,3)] : [];
+    return run ? [[runner.name,km(run.distanceKm,3)]] : [];
   });
   panel.hidden = recent.length > 0 && entries.length === 0;
   const list = $('todays-runs-list');
-  if (entries.length !== list.children.length || entries.some((entry,i) => list.children[i].textContent !== entry)) {
+  if (entries.length !== list.children.length ||
+      entries.some((entry,i) => entry.some((part,j) => list.children[i].children[j].textContent !== part))) {
     list.replaceChildren(...entries.map(entry => {
       const item = document.createElement('li');
-      item.textContent = entry;
+      for (const part of entry) {
+        const text = document.createElement('span');
+        text.textContent = part;
+        item.append(text);
+      }
       return item;
     }));
   }

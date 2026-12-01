@@ -6,6 +6,7 @@
   const dates = Array.from({length:31}, (_, i) => '2026-12-' + String(i + 1).padStart(2, '0'));
   const restDay = '2026-12-25';
   const scheduled = dates.filter(date => date !== restDay);
+  const recentRunLimit = 6;
   const justinRosterId = '4c9ffc9b-c273-41cd-b696-b04b1a1e53b0';
   // Each comparison uses an assumed length or width in centimetres.
   const dailyMeasurements = [
@@ -206,11 +207,11 @@
     return {
       now:wall => instant + wall - origin,
       recentRuns:day => Object.entries(payload).flatMap(([participant,profile]) =>
-        profile.runs.filter(run => run.date === day).map(({id}) => ({id,participant}))).slice(0,3),
+        profile.runs.filter(run => run.date === day).map(({id}) => ({id,participant}))).slice(0,recentRunLimit),
       payload
     };
   }
-  const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, dailyQuote, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
+  const model = {config, start, end, dates, restDay, scheduled, recentRunLimit, milestones, sydneyDay, dailyQuote, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};
   if (typeof module !== 'undefined') module.exports = model;
   else globalThis.RunningChallenge = model;
 })();
