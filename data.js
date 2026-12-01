@@ -86,14 +86,12 @@
     }));
   }
 
-  async function latestRun(today) {
+  async function recentRuns(today) {
     const db = await client();
-    const rows = await unwrap(db.from('rfr_runs').select('id,participant')
+    return unwrap(db.from('rfr_runs').select('id,participant')
       .gte('created_at',new Date(M.start).toISOString())
-      .gte('run_date',M.config.startDate)
-      .lte('run_date',today < M.config.endDate ? today : M.config.endDate)
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1));
-    return rows[0] ?? null;
+      .eq('run_date',today)
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3));
   }
 
   async function edge(action,payload = {},bearer) {
@@ -127,7 +125,7 @@
     };
   }
 
-  globalThis.RunningData = {snapshot,latestRun,edge,admin,normalize,notify:() => channel?.postMessage('changed'),onChange:callback => {
+  globalThis.RunningData = {snapshot,recentRuns,edge,admin,normalize,notify:() => channel?.postMessage('changed'),onChange:callback => {
     channel?.addEventListener('message',callback);
   }};
 })();

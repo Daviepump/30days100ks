@@ -11,11 +11,11 @@
   <meta name="twitter:card" content="summary">
   <title>30 Days. 100 Ks. | Running From Responsibilities</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=december-theme">
-  <script src="./model.js?v=finish-forecast" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=todays-runs">
+  <script src="./model.js?v=todays-runs" defer></script>
   <script src="./supabase-config.js" defer></script>
-  <script src="./data.js" defer></script>
-  <script src="./app.js?v=finish-forecast" defer></script>
+  <script src="./data.js?v=todays-runs" defer></script>
+  <script src="./app.js?v=todays-runs" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +57,10 @@
       <div id="christmas-sleigh" class="christmas-sleigh" aria-hidden="true" hidden><span>✦</span><span>🎅</span><span>🛷</span><span>🦌</span><span>✧</span></div>
       <p id="announcement" class="notice" role="status" hidden></p>
       <div id="dash-clock" class="panel dash-clock"><div><h2 id="finish-title">Time to the finish</h2><p id="scheduled-days" class="muted scheduled-days"></p></div><div id="finish-clock" class="clock"></div></div>
-      <p id="latest-run" class="panel latest-run" role="status" hidden></p>
+      <section id="todays-runs" class="panel todays-runs" aria-labelledby="todays-runs-title" hidden>
+        <h2 id="todays-runs-title">Today’s runs</h2>
+        <div aria-live="polite"><p id="todays-runs-empty" class="muted" hidden>No runs logged for today yet.</p><ul id="todays-runs-list"></ul></div>
+      </section>
       <div id="data-status" aria-live="polite"></div>
       <p class="notice" id="empty-roster" hidden>No active participants.</p>
       <p class="rest-note">25 December · Even Santa gets a rest day.</p>

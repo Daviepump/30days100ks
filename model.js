@@ -180,7 +180,7 @@
   function preview(mode, origin) {
     const scenarios = {
       pre:[start - 4 * 86400000 - 3712000, []], launch:[start - 10000, []], zero:[start + 3600000, []],
-      example:[start + 11 * 86400000, [9, 4, 0, 7, 11, 8, 0, 6, 3]],
+      example:[start + 11 * 86400000, [9, 4, 0, 7, 11, 8, 0, 6, 0, 0, 0, 3]],
       ahead:[start + 7 * 86400000, [12, 8, 14, 0, 11, 8]],
       behind:[start + 8 * 86400000, [4, 0, 0, 6, 0, 3]],
       milestones:[start + 14 * 86400000, [18, 10, 12, 0, 16, 20, 7]],
@@ -193,7 +193,6 @@
       id:'preview-' + index, date:dates[index], distanceKm,
       ...(index % 4 ? {durationSeconds: distanceKm * (320 + index * 3), elevationGainM: index * 14} : {})
     }] : []);
-    const latest = runs.at(-1);
     if (mode === 'example') runs.push({id:'preview-second', date:dates[0], distanceKm:2.5, durationSeconds:840});
     const makePayload = (entries,name,accent) => ({name,accent,
       challenge:config, goalKm:config.goalKm, lastUpdated:entries.length ? new Date(instant).toISOString() : null, runs:entries
@@ -202,10 +201,13 @@
       ...run, id:'kate-' + id, distanceKm:distanceKm / 2,
       ...(durationSeconds === undefined ? {} : {durationSeconds:durationSeconds / 2})
     }));
+    const payload = {dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'),
+      ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})};
     return {
       now:wall => instant + wall - origin,
-      latestRun:latest ? {participant:'dave',id:latest.id} : null,
-      payload:{dave:makePayload(runs,'Dave','#B9F94B'), kate:makePayload(kateRuns,'Kate','#D59BFF'), ...(mode === 'example' ? {steve:makePayload([],'Steve','#93C5FD')} : {})}
+      recentRuns:day => Object.entries(payload).flatMap(([participant,profile]) =>
+        profile.runs.filter(run => run.date === day).map(({id}) => ({id,participant}))).slice(0,3),
+      payload
     };
   }
   const model = {config, start, end, dates, restDay, scheduled, milestones, sydneyDay, dailyQuote, phase, countdown, validDate, validate, stats, preview, surpriseAchievements};

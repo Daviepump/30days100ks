@@ -237,31 +237,44 @@ function render() {
   $('empty-roster').hidden = Object.keys(snapshot).length !== 0;
 }
 
-function renderLatestRun(latest) {
-  const line = $('latest-run');
-  const runner = latest && Object.hasOwn(snapshot,latest.participant) ? snapshot[latest.participant] : null;
-  const run = runner?.runs.find(entry => entry.id === latest.id && entry.date <= today);
-  const message = run ? 'Latest run logged · ' + runner.name + ' · ' + km(run.distanceKm,3) :
-    latest === null ? 'No runs logged yet.' : '';
-  if (line.textContent !== message) line.textContent = message;
-  line.hidden = !message;
+function renderRecentRuns(recent) {
+  const panel = $('todays-runs');
+  panel.hidden = !recent;
+  if (!recent) return;
+  const entries = recent.flatMap(({participant,id}) => {
+    const runner = Object.hasOwn(snapshot,participant) ? snapshot[participant] : null;
+    const run = runner?.runs.find(entry => entry.id === id && entry.date === today);
+    return run ? [runner.name + ' · ' + km(run.distanceKm,3)] : [];
+  });
+  panel.hidden = recent.length > 0 && entries.length === 0;
+  const list = $('todays-runs-list');
+  if (entries.length !== list.children.length || entries.some((entry,i) => list.children[i].textContent !== entry)) {
+    list.replaceChildren(...entries.map(entry => {
+      const item = document.createElement('li');
+      item.textContent = entry;
+      return item;
+    }));
+  }
+  $('todays-runs-empty').hidden = recent.length > 0;
 }
 
 async function load() {
   if (loading) return;
   loading = requested = true;
+  const date = today;
+  const showRecent = phase === 'active';
   if (!snapshot) $('data-status').innerHTML = '<p class="notice">Loading running data…</p>';
   try {
-    const [next,latest] = simulation ? [simulation.payload,simulation.latestRun] : await Promise.all([
+    const [next,recent] = simulation ? [simulation.payload,showRecent ? simulation.recentRuns(date) : undefined] : await Promise.all([
       RunningData.snapshot(),
-      phase === 'pre' ? undefined : RunningData.latestRun(today).catch(() => undefined)
+      showRecent ? RunningData.recentRuns(date).catch(() => undefined) : undefined
     ]);
     snapshot = Object.fromEntries(Object.entries(next).map(([slug,payload]) => [
       slug, {...payload,runs:M.validate(payload)}
     ]));
     $('data-status').replaceChildren();
     render();
-    renderLatestRun(latest);
+    if (date === today) renderRecentRuns(recent);
   } catch (error) {
     if (phase === 'pre') return;
     const message = error.code === 'configuration' ? 'The live database has not been configured.' :
@@ -270,6 +283,7 @@ async function load() {
     $('retry').onclick = load;
   } finally {
     loading = false;
+    if (date !== today && phase === 'active') load();
   }
 }
 function tick() {
@@ -287,6 +301,7 @@ function tick() {
     const christmas = today === M.restDay;
     document.body.classList.toggle('christmas',christmas);
     $('christmas-sleigh').hidden = !christmas;
+    renderRecentRuns();
   }
   if (nextPhase !== phase) {
     const launched = phase === 'pre' && nextPhase === 'active';
@@ -296,12 +311,11 @@ function tick() {
     $('finish-clock').hidden = nextPhase === 'ended';
     if (launched) { $('dashboard').classList.add('launching'); celebrate(); }
     phase = nextPhase;
-    if (launched && !simulation) load();
   }
   if (phase === 'pre') launchClock(M.start - instant);
   if (phase === 'active') finishClock(M.end - instant);
   if (dayChanged && requested) render();
-  if (!requested) load();
+  if (!requested || (dayChanged && phase === 'active')) load();
 }
 tick();
 setInterval(tick,250);

@@ -59,7 +59,7 @@
       const query={
         select:()=>query,
         gte:(key,value)=>{ rows=rows.filter(row=>row[key]>=value); return query; },
-        lte:(key,value)=>{ rows=rows.filter(row=>row[key]<=value); return query; },
+        eq:(key,value)=>{ rows=rows.filter(row=>row[key]===value); return query; },
         order:(key,options)=>{ order.push([key,options.ascending]); return query; },
         limit:async count=>{
           if (mock.offline) return {error:{code:'network'}};
